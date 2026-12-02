@@ -295,8 +295,8 @@
 
           <label>
             Name
+            <!-- v-model keeps customerName updated while the computed validName checks it. -->
             <input
-              <!-- v-model keeps customerName updated while the computed validName checks it. -->
               v-model.trim="customerName"
               placeholder="Letters only"
             >
@@ -308,8 +308,8 @@
 
           <label>
             Phone
+            <!-- Phone is kept as a string so Vue can validate digits and preserve the typed value. -->
             <input
-              <!-- Phone is kept as a string so Vue can validate digits and preserve the typed value. -->
               v-model.trim="customerPhone"
               placeholder="Numbers only"
             >
@@ -362,8 +362,8 @@
         <div class="enrolment-lookup">
           <label>
             Phone
+            <!-- Entering the checkout phone lets the backend find saved Atlas orders for that phone. -->
             <input
-              <!-- Entering the checkout phone lets the backend find saved Atlas orders for that phone. -->
               v-model.trim="enrolmentLookupPhone"
               @keyup.enter="loadMyEnrolments"
               placeholder="Numbers only"
