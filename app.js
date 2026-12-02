@@ -1,243 +1,105 @@
+// ============================================================
+// SECTION 1 - API SETTINGS
+// Chooses localhost while developing and Render when hosted.
+// ============================================================
 const API_BASE_URL =
   (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
     ? 'http://localhost:3000'
     : 'https://m01016510-after-school.onrender.com';
 
 const app = Vue.createApp({
+  // ==========================================================
+  // SECTION 2 - VUE DATA
+  // Reactive values used by the page.
+  // ==========================================================
   data() {
     return {
       lessons: [],
-      lessonCache: {},
-      lessonRequest: 0,
-      teacherRequest: 0,
-      pendingCheckout: null,
       cart: [],
       teachers: [],
       teacherLessons: [],
-      enrolment: {},
-      myEnrolments: [],
-      enrolmentLookupPhone: '',
-      showCart: false,
-      showEnrolments: false,
+
       searchText: '',
       sortBy: 'topic',
       sortOrder: 'asc',
       selectedTeacherId: '',
+
       customerName: '',
       customerPhone: '',
+
+      showCart: false,
       loading: false,
-      submitting: false,
-      deEnrolling: false,
       teacherLoading: false,
-      enrolmentLoading: false,
-      enrolmentsLoaded: false,
+      submitting: false,
+
       errorMessage: '',
       teacherError: '',
       confirmationMessage: '',
-      enrolmentMessage: '',
+
       searchTimer: null
     };
   },
 
+  // ==========================================================
+  // SECTION 3 - COMPUTED PROPERTIES
+  // Values automatically recalculated by Vue.
+  // ==========================================================
   computed: {
+    // Returns a sorted COPY of the lessons array.
     sortedLessons() {
       return [...this.lessons].sort((a, b) => {
-        let x = a[this.sortBy];
-        let y = b[this.sortBy];
+        let first = a[this.sortBy];
+        let second = b[this.sortBy];
 
-        if (typeof x === 'string') {
-          x = x.toLowerCase();
-          y = y.toLowerCase();
+        if (typeof first === 'string') {
+          first = first.toLowerCase();
+          second = second.toLowerCase();
         }
 
-        if (x < y) return this.sortOrder === 'asc' ? -1 : 1;
-        if (x > y) return this.sortOrder === 'asc' ? 1 : -1;
+        if (first < second) return this.sortOrder === 'asc' ? -1 : 1;
+        if (first > second) return this.sortOrder === 'asc' ? 1 : -1;
         return 0;
       });
     },
 
-    selectedTeacher() {
-      return this.teachers.find(
-        teacher => teacher._id === this.selectedTeacherId
-      ) || null;
-    },
-
+    // Coursework checkout validation: letters/spaces only.
     validName() {
       return /^[A-Za-z ]+$/.test(this.customerName) &&
         this.customerName.length > 0;
     },
 
+    // Coursework checkout validation: numbers only.
     validPhone() {
       return /^\d+$/.test(this.customerPhone) &&
         this.customerPhone.length > 0;
     },
 
+    // Checkout is enabled only when all required values are valid.
     canCheckout() {
       return this.cart.length > 0 &&
         this.validName &&
         this.validPhone;
     },
 
+    // Adds together the price of every cart item.
     cartTotal() {
       return this.cart.reduce(
         (total, item) => total + Number(item.price),
         0
       );
-    },
-
-    myEnrolmentCount() {
-      return this.myEnrolments.reduce(
-        (total, item) => total + Number(item.quantity || 0),
-        0
-      );
-    },
-
-    nameMessage() {
-      if (!this.customerName) return 'Enter your name';
-
-      return this.validName
-        ? 'Valid name'
-        : 'Use letters and spaces only';
-    },
-
-    phoneMessage() {
-      if (!this.customerPhone) return 'Enter your phone number';
-
-      return this.validPhone
-        ? 'Valid phone'
-        : 'Use numbers only';
     }
   },
 
   methods: {
-    sendClientEvent(event, action, target, details = {}) {
-      fetch(`${API_BASE_URL}/client-events`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          event,
-          action,
-          target,
-          details
-        })
-      }).catch(() => {
-        // Logging must never interrupt the application.
-      });
-    },
-
-    imageUrl(name) {
-      return `${API_BASE_URL}/images/${name}`;
-    },
-
-    logSortChange() {
-      this.sendClientEvent(
-        'change',
-        'Sort field changed',
-        'Sort by',
-        { sortBy: this.sortBy }
-      );
-    },
-
-    logSortOrderChange() {
-      this.sendClientEvent(
-        'change',
-        'Sort order changed',
-        'Sort order',
-        { sortOrder: this.sortOrder }
-      );
-    },
-
-    backToLessons() {
-      if (this.submitting || this.pendingCheckout) return;
-      this.sendClientEvent(
-        'click',
-        'Browse Lessons clicked',
-        'Browse Lessons button'
-      );
-
-      this.showEnrolments = false;
-      this.showCart = false;
-
-      this.sendClientEvent(
-        'navigation',
-        'Lesson page opened',
-        'Main view'
-      );
-    },
-
-    async loadMyEnrolments() {
-      this.sendClientEvent(
-        'click',
-        'Load My Enrolments clicked',
-        'My Enrolments lookup'
-      );
-
-      this.errorMessage = '';
-      this.enrolmentMessage = '';
-      this.myEnrolments = [];
-      this.enrolmentsLoaded = false;
-
-      if (!/^\d+$/.test(this.enrolmentLookupPhone)) {
-        this.errorMessage = 'Enter the phone number used at checkout.';
-        return;
-      }
-
-      this.enrolmentLoading = true;
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/my-enrolments?phone=${encodeURIComponent(this.enrolmentLookupPhone)}`
-        );
-
-        if (!response.ok) {
-          throw new Error('Could not load enrolments');
-        }
-
-        const data = await response.json();
-        this.myEnrolments = data.enrolments;
-        this.enrolmentsLoaded = true;
-
-        this.sendClientEvent(
-          'success',
-          'My Enrolments loaded from Atlas',
-          'My Enrolments',
-          { enrolmentEntries: this.myEnrolments.length, totalSpaces: this.myEnrolmentCount }
-        );
-
-        if (!this.myEnrolments.length) {
-          this.enrolmentMessage =
-            'No active enrolments were found for this phone number.';
-        }
-      } catch (error) {
-        this.errorMessage = error.message;
-      } finally {
-        this.enrolmentLoading = false;
-      }
-    },
-
-    prepareLessons(rows) {
-      // Both views share each lesson object. Server stock excludes this cart.
-      return rows.map(row => {
-        const selected = this.cart.filter(item => item._id === row._id).length;
-        const values = { ...row, space: Math.max(0, Number(row.space) - selected) };
-        if (this.lessonCache[row._id]) {
-          Object.assign(this.lessonCache[row._id], values);
-        } else {
-          this.lessonCache[row._id] = values;
-        }
-        return this.lessonCache[row._id];
-      });
-    },
-
-    changeDisplayedSpace(lessonId, amount) {
-      const lesson = this.lessonCache[lessonId];
-      if (lesson) lesson.space = Math.max(0, Number(lesson.space) + amount);
+    // ========================================================
+    // SECTION 4 - LESSONS
+    // GET /lessons retrieves lesson data from Express/MongoDB.
+    // ========================================================
+    imageUrl(filename) {
+      return `${API_BASE_URL}/images/${filename}`;
     },
 
     async loadLessons() {
-      const request = ++this.lessonRequest;
       this.loading = true;
       this.errorMessage = '';
 
@@ -248,23 +110,20 @@ const app = Vue.createApp({
           throw new Error('Could not load lessons');
         }
 
-        const rows = await response.json();
-        if (request === this.lessonRequest) this.lessons = this.prepareLessons(rows);
+        this.lessons = await response.json();
       } catch (error) {
-        if (request === this.lessonRequest) this.errorMessage = error.message;
+        this.errorMessage = error.message;
       } finally {
-        if (request === this.lessonRequest) this.loading = false;
+        this.loading = false;
       }
     },
 
+    // ========================================================
+    // SECTION 5 - SEARCH CHALLENGE
+    // Search is performed by Express/MongoDB, not Vue filtering.
+    // A short delay gives real-time search while typing.
+    // ========================================================
     queueSearch() {
-      this.sendClientEvent(
-        'input',
-        'User typed in lesson search',
-        'Search box',
-        { searchLength: this.searchText.length }
-      );
-
       clearTimeout(this.searchTimer);
 
       this.searchTimer = setTimeout(() => {
@@ -274,18 +133,11 @@ const app = Vue.createApp({
 
     async searchLessons() {
       clearTimeout(this.searchTimer);
-      this.sendClientEvent(
-        'search',
-        'Search requested',
-        'Lesson search',
-        { query: this.searchText || '(empty)' }
-      );
 
-      if (!this.searchText) {
+      if (!this.searchText.trim()) {
         return this.loadLessons();
       }
 
-      const request = ++this.lessonRequest;
       this.loading = true;
       this.errorMessage = '';
 
@@ -298,129 +150,63 @@ const app = Vue.createApp({
           throw new Error('Search failed');
         }
 
-        const rows = await response.json();
-        if (request === this.lessonRequest) this.lessons = this.prepareLessons(rows);
+        this.lessons = await response.json();
       } catch (error) {
-        if (request === this.lessonRequest) this.errorMessage = error.message;
+        this.errorMessage = error.message;
       } finally {
-        if (request === this.lessonRequest) this.loading = false;
+        this.loading = false;
       }
     },
 
     clearSearch() {
-      this.sendClientEvent(
-        'click',
-        'Search cleared',
-        'Clear button'
-      );
-
       this.searchText = '';
       clearTimeout(this.searchTimer);
-      return this.loadLessons();
+      this.loadLessons();
     },
 
+    // ========================================================
+    // SECTION 6 - CART
+    // Cart changes are temporary until checkout is submitted.
+    // ========================================================
     addToCart(lesson) {
-      if (this.submitting || this.pendingCheckout) return;
-      this.sendClientEvent(
-        'click',
-        'Add to Cart clicked',
-        lesson.topic,
-        { lessonId: lesson._id, availableBefore: lesson.space }
-      );
+      // Do nothing when there are no spaces left.
+      if (lesson.space <= 0) return;
 
-      if (lesson.space <= 0) {
-        this.sendClientEvent(
-          'blocked',
-          'Add to Cart blocked because lesson is sold out',
-          lesson.topic,
-          { lessonId: lesson._id }
-        );
-        return;
-      }
-
+      // One click adds one lesson/space to the cart.
       this.cart.push({ ...lesson });
-      this.changeDisplayedSpace(lesson._id, -1);
 
-      this.sendClientEvent(
-        'cart',
-        'Lesson added to cart',
-        lesson.topic,
-        { cartCount: this.cart.length }
-      );
+      // Coursework requirement: reduce displayed availability by 1.
+      lesson.space -= 1;
     },
 
     removeFromCart(index) {
-      if (this.submitting || this.pendingCheckout) return;
       const removed = this.cart[index];
 
-      this.sendClientEvent(
-        'click',
-        'Remove from Cart clicked',
-        removed.topic,
-        { lessonId: removed._id }
-      );
+      // Restore one displayed space to the matching lesson.
+      const lesson = this.lessons.find(item => item._id === removed._id);
 
-      this.changeDisplayedSpace(removed._id, 1);
+      if (lesson) {
+        lesson.space += 1;
+      }
+
       this.cart.splice(index, 1);
 
-      this.sendClientEvent(
-        'cart',
-        'Lesson removed from cart',
-        removed.topic,
-        { cartCount: this.cart.length }
-      );
-
-      if (!this.cart.length) {
+      if (this.cart.length === 0) {
         this.showCart = false;
       }
     },
 
     toggleCart() {
-      if (this.submitting || this.pendingCheckout) return;
-      this.sendClientEvent(
-        'click',
-        'Cart button clicked',
-        'Cart button',
-        { cartCount: this.cart.length }
-      );
-
-      if (!this.cart.length) return;
-
+      if (this.cart.length === 0) return;
       this.showCart = !this.showCart;
-
-      if (this.showCart) {
-        this.showEnrolments = false;
-      }
-
-      this.sendClientEvent(
-        'navigation',
-        this.showCart ? 'Cart page opened' : 'Lesson page opened',
-        'Main view'
-      );
+      this.confirmationMessage = '';
+      this.errorMessage = '';
     },
 
-    toggleEnrolments() {
-      if (this.submitting || this.pendingCheckout) return;
-      this.sendClientEvent(
-        'click',
-        'My Enrolments button clicked',
-        'My Enrolments button'
-      );
-
-      this.showEnrolments = !this.showEnrolments;
-
-      if (this.showEnrolments) {
-        this.showCart = false;
-        this.enrolmentMessage = '';
-      }
-
-      this.sendClientEvent(
-        'navigation',
-        this.showEnrolments ? 'My Enrolments page opened' : 'Lesson page opened',
-        'Main view'
-      );
-    },
-
+    // ========================================================
+    // SECTION 7 - TEACHERS CHALLENGE
+    // Loads teachers and lessons associated with a chosen teacher.
+    // ========================================================
     async loadTeachers() {
       this.teacherError = '';
 
@@ -438,21 +224,10 @@ const app = Vue.createApp({
     },
 
     async loadTeacherLessons() {
-      const request = ++this.teacherRequest;
-      this.sendClientEvent(
-        'change',
-        'Teacher selection changed',
-        'Teacher dropdown',
-        { teacherId: this.selectedTeacherId || '(none)' }
-      );
-
       this.teacherLessons = [];
       this.teacherError = '';
 
-      if (!this.selectedTeacherId) {
-        this.teacherLoading = false;
-        return;
-      }
+      if (!this.selectedTeacherId) return;
 
       this.teacherLoading = true;
 
@@ -465,64 +240,19 @@ const app = Vue.createApp({
           throw new Error('Could not load teacher lessons');
         }
 
-        const rows = await response.json();
-        if (request !== this.teacherRequest) return;
-        this.teacherLessons = this.prepareLessons(rows);
-
-        this.sendClientEvent(
-          'success',
-          'Teacher lessons loaded',
-          'Teacher section',
-          { lessonCount: this.teacherLessons.length }
-        );
+        this.teacherLessons = await response.json();
       } catch (error) {
-        if (request === this.teacherRequest) this.teacherError = error.message;
+        this.teacherError = error.message;
       } finally {
-        if (request === this.teacherRequest) this.teacherLoading = false;
+        this.teacherLoading = false;
       }
     },
 
-    async loadEnrolment(id) {
-      this.sendClientEvent(
-        'click',
-        'View Enrolment clicked',
-        'Lesson enrolment',
-        { lessonId: id }
-      );
-
-      this.errorMessage = '';
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/enrolment/${id}`
-        );
-
-        if (!response.ok) {
-          throw new Error('Could not load enrolment');
-        }
-
-        const data = await response.json();
-        this.enrolment[id] = data.enrolment;
-
-        this.sendClientEvent(
-          'success',
-          'Enrolment total displayed',
-          'Lesson enrolment',
-          { lessonId: id, enrolment: data.enrolment }
-        );
-      } catch (error) {
-        this.errorMessage = error.message;
-      }
-    },
-
+    // ========================================================
+    // SECTION 8 - CHECKOUT
+    // POST saves the order. PUT saves final lesson spaces.
+    // ========================================================
     async checkout() {
-      this.sendClientEvent(
-        'click',
-        'Checkout button clicked',
-        'Checkout',
-        { cartCount: this.cart.length, validationPassed: this.canCheckout }
-      );
-
       if (!this.canCheckout || this.submitting) return;
 
       this.submitting = true;
@@ -530,176 +260,92 @@ const app = Vue.createApp({
       this.confirmationMessage = '';
 
       try {
-        if (!this.pendingCheckout) {
-          const groups = {};
-          this.cart.forEach(item => {
-            groups[item._id] = (groups[item._id] || 0) + 1;
-          });
-          // Read current stock, including lessons hidden by the search results.
-          const stockResponse = await fetch(`${API_BASE_URL}/lessons`);
-          if (!stockResponse.ok) throw new Error('Could not check lesson availability');
-          const stock = await stockResponse.json();
-          const updates = Object.entries(groups).map(([lessonId, quantity]) => {
-            const lesson = stock.find(item => item._id === lessonId);
-            if (!lesson || lesson.space < quantity) {
-              throw new Error('A selected lesson has insufficient spaces. Please update your cart.');
-            }
-            return { lessonId, space: lesson.space - quantity, done: false };
-          });
-          const order = {
-            name: this.customerName,
-            phone: this.customerPhone,
-            lessonIDs: Object.keys(groups),
-            numberOfSpaces: this.cart.length,
-            items: Object.entries(groups).map(([lessonId, quantity]) => ({ lessonId, quantity }))
-          };
-          this.pendingCheckout = { order, updates, saved: false, orderId: null };
+        // Count how many spaces were purchased for each lesson.
+        const quantities = {};
+
+        this.cart.forEach(item => {
+          quantities[item._id] = (quantities[item._id] || 0) + 1;
+        });
+
+        // Build the order required by the MongoDB order collection.
+        const order = {
+          name: this.customerName,
+          phone: this.customerPhone,
+          lessonIDs: Object.keys(quantities),
+          numberOfSpaces: this.cart.length,
+          items: Object.entries(quantities).map(
+            ([lessonId, quantity]) => ({
+              lessonId,
+              quantity
+            })
+          )
+        };
+
+        // POST: save the new order in MongoDB Atlas.
+        const orderResponse = await fetch(
+          `${API_BASE_URL}/orders`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(order)
+          }
+        );
+
+        if (!orderResponse.ok) {
+          throw new Error('Could not save order');
         }
 
-        const pending = this.pendingCheckout;
-        if (!pending.saved) {
-          const orderResponse = await fetch(
-            `${API_BASE_URL}/orders`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(pending.order)
-            }
-          );
-          if (!orderResponse.ok) throw new Error('Could not save the order');
-          pending.saved = true;
-          const orderResult = await orderResponse.json();
-          pending.orderId = orderResult.orderId;
-        }
+        // PUT: save the final available space for each purchased lesson.
+        for (const lessonId of Object.keys(quantities)) {
+          const lesson = this.lessons.find(item => item._id === lessonId);
 
-        for (const update of pending.updates) {
-          if (update.done) continue;
+          if (!lesson) continue;
+
           const updateResponse = await fetch(
-            `${API_BASE_URL}/lessons/${update.lessonId}`,
+            `${API_BASE_URL}/lessons/${lessonId}`,
             {
               method: 'PUT',
               headers: {
                 'Content-Type': 'application/json'
               },
               body: JSON.stringify({
-                space: update.space
+                space: lesson.space
               })
             }
           );
 
           if (!updateResponse.ok) {
-            throw new Error(
-              'Order saved but lesson space update failed'
-            );
+            throw new Error('Order saved, but lesson space update failed');
           }
-          update.done = true;
         }
 
-        this.enrolmentLookupPhone = pending.order.phone;
+        // Coursework requirement: show confirmation after checkout.
+        this.confirmationMessage = 'Order submitted successfully.';
 
-        this.confirmationMessage =
-          'Order submitted successfully.';
-
-        this.sendClientEvent(
-          'success',
-          'Checkout completed',
-          'Checkout',
-          { purchasedSpaces: pending.order.numberOfSpaces, lessonTypes: pending.order.lessonIDs.length }
-        );
-
+        // Clear checkout fields after successful submission.
         this.cart = [];
-        this.pendingCheckout = null;
-        this.enrolment = {};
         this.customerName = '';
         this.customerPhone = '';
 
+        // Reload from MongoDB so the screen matches saved data.
         await this.loadLessons();
-
-        if (this.selectedTeacherId) {
-          await this.loadTeacherLessons();
-        }
-        await this.loadMyEnrolments();
 
         this.showCart = false;
-        this.showEnrolments = true;
       } catch (error) {
         this.errorMessage = error.message;
-        if (this.pendingCheckout && !this.pendingCheckout.saved) this.pendingCheckout = null;
-
-        this.sendClientEvent(
-          'error',
-          'Checkout failed',
-          'Checkout',
-          { message: error.message }
-        );
       } finally {
         this.submitting = false;
-      }
-    },
-
-    async deEnrol(item) {
-      if (this.deEnrolling || this.submitting || this.pendingCheckout) return;
-      this.sendClientEvent(
-        'click',
-        'De-enrol button clicked',
-        item.topic,
-        { lessonId: item.lessonId, quantityBefore: item.quantity }
-      );
-
-      this.deEnrolling = true;
-      this.errorMessage = '';
-      this.enrolmentMessage = '';
-
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/enrolments/${item.orderId}/${item.lessonId}`,
-          {
-            method: 'DELETE'
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error('Could not de-enrol from this lesson');
-        }
-
-        this.enrolment = {};
-        await this.loadMyEnrolments();
-
-        await this.loadLessons();
-
-        if (this.selectedTeacherId) {
-          await this.loadTeacherLessons();
-        }
-
-        await this.loadEnrolment(item.lessonId);
-
-        this.enrolmentMessage =
-          'De-enrolled successfully. One space is available again in the lesson catalogue.';
-
-        this.sendClientEvent(
-          'success',
-          'De-enrol completed',
-          item.topic,
-          { lessonId: item.lessonId }
-        );
-
-        this.showEnrolments = false;
-      } catch (error) {
-        this.errorMessage = error.message;
-      } finally {
-        this.deEnrolling = false;
       }
     }
   },
 
+  // ==========================================================
+  // SECTION 9 - STARTUP
+  // Runs when Vue is mounted to #app.
+  // ==========================================================
   mounted() {
-    this.sendClientEvent(
-      'page',
-      'Frontend loaded',
-      'AfterClass application',
-      { host: location.hostname }
-    );
-
     this.loadLessons();
     this.loadTeachers();
   }
