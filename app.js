@@ -1,6 +1,7 @@
 // ============================================================
 // SECTION 1 - API SETTINGS
-// Chooses localhost while developing and Render when hosted.
+// Local VS Code uses localhost.
+// GitHub Pages uses the Render backend.
 // ============================================================
 const API_BASE_URL =
   (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
@@ -10,7 +11,8 @@ const API_BASE_URL =
 const app = Vue.createApp({
   // ==========================================================
   // SECTION 2 - VUE DATA
-  // Reactive values used by the page.
+  // Temporary page state lives here.
+  // Persistent lesson/order/enrolment data lives in MongoDB Atlas.
   // ==========================================================
   data() {
     return {
@@ -18,6 +20,13 @@ const app = Vue.createApp({
       cart: [],
       teachers: [],
       teacherLessons: [],
+
+      // Required enrolment challenge result per lesson.
+      enrolment: {},
+
+      // Extra Atlas-backed "My Enrolments" list.
+      myEnrolments: [],
+      enrolmentLookupPhone: '',
 
       searchText: '',
       sortBy: 'topic',
@@ -28,13 +37,18 @@ const app = Vue.createApp({
       customerPhone: '',
 
       showCart: false,
+      showEnrolments: false,
+
       loading: false,
       teacherLoading: false,
       submitting: false,
+      enrolmentLoading: false,
+      deEnrolling: false,
 
       errorMessage: '',
       teacherError: '',
       confirmationMessage: '',
+      enrolmentMessage: '',
 
       searchTimer: null
     };
@@ -42,10 +56,9 @@ const app = Vue.createApp({
 
   // ==========================================================
   // SECTION 3 - COMPUTED PROPERTIES
-  // Values automatically recalculated by Vue.
+  // Vue recalculates these automatically when data changes.
   // ==========================================================
   computed: {
-    // Returns a sorted COPY of the lessons array.
     sortedLessons() {
       return [...this.lessons].sort((a, b) => {
         let first = a[this.sortBy];
@@ -58,33 +71,37 @@ const app = Vue.createApp({
 
         if (first < second) return this.sortOrder === 'asc' ? -1 : 1;
         if (first > second) return this.sortOrder === 'asc' ? 1 : -1;
+
         return 0;
       });
     },
 
-    // Coursework checkout validation: letters/spaces only.
     validName() {
       return /^[A-Za-z ]+$/.test(this.customerName) &&
         this.customerName.length > 0;
     },
 
-    // Coursework checkout validation: numbers only.
     validPhone() {
       return /^\d+$/.test(this.customerPhone) &&
         this.customerPhone.length > 0;
     },
 
-    // Checkout is enabled only when all required values are valid.
     canCheckout() {
       return this.cart.length > 0 &&
         this.validName &&
         this.validPhone;
     },
 
-    // Adds together the price of every cart item.
     cartTotal() {
       return this.cart.reduce(
         (total, item) => total + Number(item.price),
+        0
+      );
+    },
+
+    myEnrolmentCount() {
+      return this.myEnrolments.reduce(
+        (total, item) => total + Number(item.quantity || 0),
         0
       );
     }
@@ -93,7 +110,8 @@ const app = Vue.createApp({
   methods: {
     // ========================================================
     // SECTION 4 - LESSONS
-    // GET /lessons retrieves lesson data from Express/MongoDB.
+    // Required GET fetch.
+    // Vue -> GET /lessons -> Express -> MongoDB lesson collection.
     // ========================================================
     imageUrl(filename) {
       return `${API_BASE_URL}/images/${filename}`;
@@ -120,8 +138,8 @@ const app = Vue.createApp({
 
     // ========================================================
     // SECTION 5 - SEARCH CHALLENGE
-    // Search is performed by Express/MongoDB, not Vue filtering.
-    // A short delay gives real-time search while typing.
+    // Required challenge.
+    // Search happens in Express/MongoDB, not Vue filtering.
     // ========================================================
     queueSearch() {
       clearTimeout(this.searchTimer);
@@ -166,29 +184,22 @@ const app = Vue.createApp({
 
     // ========================================================
     // SECTION 6 - CART
-    // Cart changes are temporary until checkout is submitted.
+    // Required coursework behaviour.
+    // Cart is temporary until checkout is submitted to Atlas.
     // ========================================================
     addToCart(lesson) {
-      // Do nothing when there are no spaces left.
       if (lesson.space <= 0) return;
 
-      // One click adds one lesson/space to the cart.
       this.cart.push({ ...lesson });
 
-      // Coursework requirement: reduce displayed availability by 1.
-      lesson.space -= 1;
+      // Update every visible copy of that lesson.
+      this.changeDisplayedSpace(lesson._id, -1);
     },
 
     removeFromCart(index) {
       const removed = this.cart[index];
 
-      // Restore one displayed space to the matching lesson.
-      const lesson = this.lessons.find(item => item._id === removed._id);
-
-      if (lesson) {
-        lesson.space += 1;
-      }
-
+      this.changeDisplayedSpace(removed._id, 1);
       this.cart.splice(index, 1);
 
       if (this.cart.length === 0) {
@@ -196,22 +207,47 @@ const app = Vue.createApp({
       }
     },
 
+    changeDisplayedSpace(lessonId, amount) {
+      const lists = [
+        this.lessons,
+        this.teacherLessons
+      ];
+
+      for (const list of lists) {
+        const lesson = list.find(
+          item => item._id === lessonId
+        );
+
+        if (lesson) {
+          lesson.space = Math.max(
+            0,
+            Number(lesson.space) + amount
+          );
+        }
+      }
+    },
+
     toggleCart() {
       if (this.cart.length === 0) return;
+
       this.showCart = !this.showCart;
+      this.showEnrolments = false;
       this.confirmationMessage = '';
       this.errorMessage = '';
     },
 
     // ========================================================
     // SECTION 7 - TEACHERS CHALLENGE
-    // Loads teachers and lessons associated with a chosen teacher.
+    // Required challenge.
+    // Teacher information comes from MongoDB Atlas.
     // ========================================================
     async loadTeachers() {
       this.teacherError = '';
 
       try {
-        const response = await fetch(`${API_BASE_URL}/teachers`);
+        const response = await fetch(
+          `${API_BASE_URL}/teachers`
+        );
 
         if (!response.ok) {
           throw new Error('Could not load teachers');
@@ -249,8 +285,39 @@ const app = Vue.createApp({
     },
 
     // ========================================================
-    // SECTION 8 - CHECKOUT
-    // POST saves the order. PUT saves final lesson spaces.
+    // SECTION 8 - ENROLMENT CHALLENGE
+    // Required challenge route:
+    // GET /enrolment/:lessonid
+    //
+    // The brief does not require a frontend call, but showing it
+    // in the interface is a useful extra demonstration.
+    // ========================================================
+    async loadEnrolment(lessonId) {
+      this.errorMessage = '';
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/enrolment/${lessonId}`
+        );
+
+        if (!response.ok) {
+          throw new Error('Could not load enrolment');
+        }
+
+        const data = await response.json();
+
+        this.enrolment[lessonId] = data.enrolment;
+      } catch (error) {
+        this.errorMessage = error.message;
+      }
+    },
+
+    // ========================================================
+    // SECTION 9 - CHECKOUT
+    // Required POST + PUT fetches.
+    //
+    // 1. POST /orders saves the order in Atlas.
+    // 2. PUT /lessons/:id saves the final available spaces.
     // ========================================================
     async checkout() {
       if (!this.canCheckout || this.submitting) return;
@@ -260,14 +327,13 @@ const app = Vue.createApp({
       this.confirmationMessage = '';
 
       try {
-        // Count how many spaces were purchased for each lesson.
         const quantities = {};
 
         this.cart.forEach(item => {
-          quantities[item._id] = (quantities[item._id] || 0) + 1;
+          quantities[item._id] =
+            (quantities[item._id] || 0) + 1;
         });
 
-        // Build the order required by the MongoDB order collection.
         const order = {
           name: this.customerName,
           phone: this.customerPhone,
@@ -281,7 +347,6 @@ const app = Vue.createApp({
           )
         };
 
-        // POST: save the new order in MongoDB Atlas.
         const orderResponse = await fetch(
           `${API_BASE_URL}/orders`,
           {
@@ -297,9 +362,14 @@ const app = Vue.createApp({
           throw new Error('Could not save order');
         }
 
-        // PUT: save the final available space for each purchased lesson.
+        // Store the phone temporarily so My Enrolments can
+        // immediately read the saved order back FROM ATLAS.
+        const checkoutPhone = this.customerPhone;
+
         for (const lessonId of Object.keys(quantities)) {
-          const lesson = this.lessons.find(item => item._id === lessonId);
+          const lesson = this.lessons.find(
+            item => item._id === lessonId
+          );
 
           if (!lesson) continue;
 
@@ -317,33 +387,135 @@ const app = Vue.createApp({
           );
 
           if (!updateResponse.ok) {
-            throw new Error('Order saved, but lesson space update failed');
+            throw new Error(
+              'Order saved, but lesson space update failed'
+            );
           }
         }
 
-        // Coursework requirement: show confirmation after checkout.
-        this.confirmationMessage = 'Order submitted successfully.';
+        this.confirmationMessage =
+          'Order submitted successfully.';
 
-        // Clear checkout fields after successful submission.
         this.cart = [];
         this.customerName = '';
         this.customerPhone = '';
 
-        // Reload from MongoDB so the screen matches saved data.
         await this.loadLessons();
 
+        if (this.selectedTeacherId) {
+          await this.loadTeacherLessons();
+        }
+
+        // EXTRA:
+        // Open My Enrolments and read the order back from Atlas.
+        this.enrolmentLookupPhone = checkoutPhone;
+        await this.loadMyEnrolments();
+
         this.showCart = false;
+        this.showEnrolments = true;
       } catch (error) {
         this.errorMessage = error.message;
       } finally {
         this.submitting = false;
       }
+    },
+
+    // ========================================================
+    // SECTION 10 - EXTRA: MY ENROLMENTS
+    // Not required by the challenge.
+    // Persistent data comes from MongoDB Atlas, NOT localStorage.
+    // ========================================================
+    toggleEnrolments() {
+      this.showEnrolments = !this.showEnrolments;
+      this.showCart = false;
+      this.errorMessage = '';
+      this.enrolmentMessage = '';
+    },
+
+    async loadMyEnrolments() {
+      this.errorMessage = '';
+      this.enrolmentMessage = '';
+      this.myEnrolments = [];
+
+      if (!/^\d+$/.test(this.enrolmentLookupPhone)) {
+        this.errorMessage =
+          'Enter the phone number used during checkout.';
+        return;
+      }
+
+      this.enrolmentLoading = true;
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/my-enrolments?phone=${encodeURIComponent(this.enrolmentLookupPhone)}`
+        );
+
+        if (!response.ok) {
+          throw new Error('Could not load enrolments');
+        }
+
+        const data = await response.json();
+
+        this.myEnrolments = data.enrolments;
+
+        if (this.myEnrolments.length === 0) {
+          this.enrolmentMessage =
+            'No active enrolments were found.';
+        }
+      } catch (error) {
+        this.errorMessage = error.message;
+      } finally {
+        this.enrolmentLoading = false;
+      }
+    },
+
+    // ========================================================
+    // SECTION 11 - EXTRA: DE-ENROL
+    // Removes one purchased slot from the Atlas order and
+    // restores one space to the Atlas lesson document.
+    // ========================================================
+    async deEnrol(item) {
+      if (this.deEnrolling) return;
+
+      this.deEnrolling = true;
+      this.errorMessage = '';
+      this.enrolmentMessage = '';
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/enrolments/${item.orderId}/${item.lessonId}`,
+          {
+            method: 'DELETE'
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Could not de-enrol');
+        }
+
+        this.enrolmentMessage =
+          'De-enrolled successfully. One lesson space is available again.';
+
+        // Reload all data from Atlas so the screen is accurate.
+        await this.loadMyEnrolments();
+        await this.loadLessons();
+
+        if (this.selectedTeacherId) {
+          await this.loadTeacherLessons();
+        }
+
+        await this.loadEnrolment(item.lessonId);
+      } catch (error) {
+        this.errorMessage = error.message;
+      } finally {
+        this.deEnrolling = false;
+      }
     }
   },
 
   // ==========================================================
-  // SECTION 9 - STARTUP
-  // Runs when Vue is mounted to #app.
+  // SECTION 12 - STARTUP
+  // Load initial lesson and teacher data when Vue starts.
   // ==========================================================
   mounted() {
     this.loadLessons();
