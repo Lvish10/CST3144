@@ -8,6 +8,10 @@ This is the Vue 3 frontend for my CST3144 AfterClass coursework.
 - Backend repository: https://github.com/Lvish10/CST3144-Backend
 - Lessons API: https://m01016510-after-school.onrender.com/lessons
 
+## Complete technical guide
+
+- [COMPLETE-TECHNICAL-GUIDE.md](COMPLETE-TECHNICAL-GUIDE.md) - full explanation of the frontend, backend, MongoDB, Render, Postman, local setup, demo flow and final submission.
+
 ## Files
 - `index.html` - the page structure and all Vue 3 code
 - `style.css` - styling
