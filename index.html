@@ -7,14 +7,15 @@
 
   <link rel="stylesheet" href="style.css">
 
-  <!-- Vue 3 CDN - simple module approach -->
+  <!-- Vue 3 is loaded from the CDN so I can use Vue directly in this page. -->
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 </head>
 
 <body>
   <div id="app" v-cloak>
 
-    <!-- SECTION 1 - HEADER -->
+    <!-- SECTION 1 - HEADER
+         Main navigation for the cart and My Enrolments views. -->
     <header class="topbar">
       <div>
         <h1>AfterClass</h1>
@@ -43,12 +44,14 @@
 
       <!-- ==================================================
            SECTION 2 - MAIN LESSON PAGE
+           This is the default view where the lesson cards are shown.
            ================================================== -->
       <section v-if="!showCart && !showEnrolments">
 
         <h2>Find a Lesson</h2>
 
-        <!-- SECTION 3 - SEARCH AND SORT -->
+        <!-- SECTION 3 - SEARCH AND SORT
+             v-model keeps the selected/search values in Vue data. -->
         <div class="controls">
           <div class="search-group">
             <label>
@@ -96,7 +99,8 @@
         <p v-if="loading">Loading lessons...</p>
         <p class="error" v-if="errorMessage">{{ errorMessage }}</p>
 
-        <!-- SECTION 4 - REQUIRED LESSON LIST -->
+        <!-- SECTION 4 - LESSON LIST
+             v-for repeats this card once for every lesson returned by the backend. -->
         <div class="lesson-grid">
           <article
             class="lesson-card"
@@ -142,8 +146,8 @@
         </div>
 
         <!-- ==================================================
-             SECTION 5 - TEACHERS CHALLENGE
-             Teacher lessons use the same lesson actions.
+             SECTION 5 - TEACHERS
+             Choosing a teacher asks the backend for the lessons linked to that teacher.
              ================================================== -->
         <section class="teacher-section">
           <h2>Teachers</h2>
@@ -217,6 +221,7 @@
 
       <!-- ==================================================
            SECTION 6 - SHOPPING CART / CHECKOUT
+           The cart is a separate view. Checkout only becomes usable after valid details.
            ================================================== -->
       <section v-else-if="showCart" class="cart-page">
         <h2>Shopping Cart</h2>
@@ -286,13 +291,13 @@
       </section>
 
       <!-- ==================================================
-           SECTION 7 - EXTRA: MY ENROLMENTS
-           Data is read from MongoDB Atlas using the checkout phone.
+           SECTION 7 - MY ENROLMENTS
+           This is an extra feature. It reads saved orders from Atlas using the checkout phone.
            ================================================== -->
       <section v-else class="enrolments-page">
         <h2>My Enrolments</h2>
 
-        <!-- Checkout confirmation remains visible after moving here. -->
+        <!-- Keep the checkout message visible after moving from the cart to this page. -->
         <p class="success" v-if="confirmationMessage">
           {{ confirmationMessage }}
         </p>
@@ -368,14 +373,14 @@
 
   <!-- ==================================================
        SECTION 8 - VUE 3 APPLICATION CODE
-       The Vue logic is kept in this same file for simplicity.
-       Search "SECTION" in VS Code to jump to each feature.
+       I keep the Vue code in this file so I can follow the page and its logic together.
+       In VS Code I can search SECTION, CART, SEARCH, CHECKOUT, etc. to find things quickly.
        ================================================== -->
   <script>
 // ============================================================
 // SECTION 1 - API SETTINGS
-// Local VS Code uses localhost.
-// GitHub Pages uses the Render backend.
+// When I test locally, the page calls my local Express server.
+// When the same page runs on GitHub Pages, it calls the hosted Render server.
 // ============================================================
 const API_BASE_URL =
   (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
@@ -385,8 +390,8 @@ const API_BASE_URL =
 const app = Vue.createApp({
   // ==========================================================
   // SECTION 2 - VUE DATA
-  // Temporary page state lives here.
-  // Persistent lesson/order/enrolment data lives in MongoDB Atlas.
+  // These are the values Vue watches and updates on the page.
+  // Things like the cart and loading flags are temporary; saved lessons/orders live in Atlas.
   // ==========================================================
   data() {
     return {
@@ -395,10 +400,10 @@ const app = Vue.createApp({
       teachers: [],
       teacherLessons: [],
 
-      // Required enrolment challenge result per lesson.
+      // Stores the purchased-space result returned by /enrolment/:lessonid.
       enrolment: {},
 
-      // Extra Atlas-backed "My Enrolments" list.
+      // Stores the enrolments loaded from Atlas for the phone entered by the user.
       myEnrolments: [],
       enrolmentLookupPhone: '',
 
@@ -430,7 +435,7 @@ const app = Vue.createApp({
 
   // ==========================================================
   // SECTION 3 - COMPUTED PROPERTIES
-  // Vue recalculates these automatically when data changes.
+  // I use computed values when something can be worked out from existing Vue data.
   // ==========================================================
   computed: {
     sortedLessons() {
@@ -484,8 +489,8 @@ const app = Vue.createApp({
   methods: {
     // ========================================================
     // SECTION 4 - LESSONS
-    // Required GET fetch.
-    // Vue -> GET /lessons -> Express -> MongoDB lesson collection.
+    // loadLessons() gets the current lesson list from my Express backend.
+    // Flow: Vue -> GET /lessons -> Express -> MongoDB lesson collection.
     // ========================================================
     imageUrl(filename) {
       return `${API_BASE_URL}/images/${filename}`;
@@ -511,9 +516,9 @@ const app = Vue.createApp({
     },
 
     // ========================================================
-    // SECTION 5 - SEARCH CHALLENGE
-    // Required challenge.
-    // Search happens in Express/MongoDB, not Vue filtering.
+    // SECTION 5 - SEARCH
+    // I send the search text to the backend instead of filtering only in the browser.
+    // The backend checks topic, location, price and spaces in MongoDB.
     // ========================================================
     queueSearch() {
       clearTimeout(this.searchTimer);
@@ -558,15 +563,15 @@ const app = Vue.createApp({
 
     // ========================================================
     // SECTION 6 - CART
-    // Required coursework behaviour.
-    // Cart is temporary until checkout is submitted to Atlas.
+    // The cart is only kept in Vue while the user is choosing lessons.
+    // Nothing is saved to Atlas until checkout is submitted.
     // ========================================================
     addToCart(lesson) {
       if (lesson.space <= 0) return;
 
       this.cart.push({ ...lesson });
 
-      // Update every visible copy of that lesson.
+      // The same lesson may be visible in the main list and teacher list, so keep both in sync.
       this.changeDisplayedSpace(lesson._id, -1);
     },
 
@@ -611,9 +616,8 @@ const app = Vue.createApp({
     },
 
     // ========================================================
-    // SECTION 7 - TEACHERS CHALLENGE
-    // Required challenge.
-    // Teacher information comes from MongoDB Atlas.
+    // SECTION 7 - TEACHERS
+    // Teachers come from Atlas. After a teacher is selected, I ask the backend for that teacher's lessons.
     // ========================================================
     async loadTeachers() {
       this.teacherError = '';
@@ -659,12 +663,9 @@ const app = Vue.createApp({
     },
 
     // ========================================================
-    // SECTION 8 - ENROLMENT CHALLENGE
-    // Required challenge route:
-    // GET /enrolment/:lessonid
-    //
-    // The brief does not require a frontend call, but showing it
-    // in the interface is a useful extra demonstration.
+    // SECTION 8 - ENROLMENT
+    // This calls GET /enrolment/:lessonid to show how many spaces were already bought.
+    // The route is the actual challenge; showing the result on the page just makes it easier to demonstrate.
     // ========================================================
     async loadEnrolment(lessonId) {
       this.errorMessage = '';
@@ -688,10 +689,9 @@ const app = Vue.createApp({
 
     // ========================================================
     // SECTION 9 - CHECKOUT
-    // Required POST + PUT fetches.
-    //
-    // 1. POST /orders saves the order in Atlas.
-    // 2. PUT /lessons/:id saves the final available spaces.
+    // Checkout has two backend steps:
+    // 1) POST /orders saves the order.
+    // 2) PUT /lessons/:id saves the new space value for each lesson bought.
     // ========================================================
     async checkout() {
       if (!this.canCheckout || this.submitting) return;
@@ -736,13 +736,12 @@ const app = Vue.createApp({
           throw new Error('Could not save order');
         }
 
-        // Store the phone temporarily so My Enrolments can
-        // immediately read the saved order back FROM ATLAS.
+        // Keep the checkout phone so I can immediately load the saved order again from Atlas.
         const checkoutPhone = this.customerPhone;
 
         for (const lessonId of Object.keys(quantities)) {
-          // The lesson can come from the main list OR a teacher card.
-          // This matters if the main list is currently filtered by search.
+          // A lesson can be added from the normal list or from a teacher card,
+          // so I check both places before saving its final space value.
           const lesson =
             this.lessons.find(item => item._id === lessonId) ||
             this.teacherLessons.find(item => item._id === lessonId);
@@ -784,8 +783,7 @@ const app = Vue.createApp({
           await this.loadTeacherLessons();
         }
 
-        // EXTRA:
-        // Open My Enrolments and read the order back from Atlas.
+        // After checkout I open My Enrolments so the user can see what was just saved in Atlas.
         this.enrolmentLookupPhone = checkoutPhone;
         await this.loadMyEnrolments();
 
@@ -799,9 +797,8 @@ const app = Vue.createApp({
     },
 
     // ========================================================
-    // SECTION 10 - EXTRA: MY ENROLMENTS
-    // Not required by the challenge.
-    // Persistent data comes from MongoDB Atlas, NOT localStorage.
+    // SECTION 10 - MY ENROLMENTS (EXTRA)
+    // This is an extra feature. It reads orders from Atlas; localStorage is not used as the database.
     // ========================================================
     toggleEnrolments() {
       this.showEnrolments = !this.showEnrolments;
@@ -848,9 +845,8 @@ const app = Vue.createApp({
     },
 
     // ========================================================
-    // SECTION 11 - EXTRA: DE-ENROL
-    // Removes one purchased slot from the Atlas order and
-    // restores one space to the Atlas lesson document.
+    // SECTION 11 - DE-ENROL (EXTRA)
+    // Removing one enrolment updates the saved order and gives one space back to the lesson in Atlas.
     // ========================================================
     async deEnrol(item) {
       if (this.deEnrolling) return;
@@ -874,7 +870,7 @@ const app = Vue.createApp({
         this.enrolmentMessage =
           'De-enrolled successfully. One lesson space is available again.';
 
-        // Reload all data from Atlas so the screen is accurate.
+        // Reload from Atlas after the change so the page shows the saved database values.
         await this.loadMyEnrolments();
         await this.loadLessons();
 
@@ -893,7 +889,7 @@ const app = Vue.createApp({
 
   // ==========================================================
   // SECTION 12 - STARTUP
-  // Load initial lesson and teacher data when Vue starts.
+  // mounted() runs after Vue is attached to the page, so I load the first lesson and teacher data here.
   // ==========================================================
   mounted() {
     this.loadLessons();
