@@ -39,11 +39,13 @@
           {{ showEnrolments ? 'Back to Lessons' : `My Enrolments${myEnrolmentCount ? ' (' + myEnrolmentCount + ')' : ''}` }}
         </button>
 
+        <!--
+             :disabled binds the real HTML disabled property to a Vue expression.
+             Here the Cart button cannot be used until at least one lesson is selected.
+        -->
         <button
           class="cart-button"
           @click="toggleCart"
-          <!-- :disabled binds the real HTML disabled property to a Vue expression.
-               Here the Cart button cannot be used until at least one lesson is selected. -->
           :disabled="cart.length === 0"
         >
           {{ showCart ? 'Back to Lessons' : `Cart (${cart.length})` }}
@@ -125,17 +127,17 @@
         <!-- SECTION 4 - LESSON LIST
              v-for repeats this card once for every lesson returned by the backend. -->
         <div class="lesson-grid">
+          <!--
+               v-for repeats this card for each lesson.
+               :key gives Vue a stable identity for each repeated lesson.
+          -->
           <article
             class="lesson-card"
-            <!--
-                 v-for repeats this card for each lesson.
-                 :key gives Vue a stable identity for each repeated lesson.
-            -->
             v-for="lesson in sortedLessons"
             :key="lesson._id"
           >
+            <!-- :src is a dynamic attribute. imageUrl() builds the backend image URL. -->
             <img
-              <!-- :src is a dynamic attribute. imageUrl() builds the backend image URL. -->
               :src="imageUrl(lesson.image)"
               :alt="lesson.topic"
             >
@@ -155,11 +157,11 @@
               </p>
 
               <div class="card-actions">
+                <!--
+                     Clicking passes this lesson object to addToCart().
+                     The button stays visible but becomes disabled when no space remains.
+                -->
                 <button
-                  <!--
-                       Clicking passes this lesson object to addToCart().
-                       The button stays visible but becomes disabled when no space remains.
-                  -->
                   @click="addToCart(lesson)"
                   :disabled="lesson.space <= 0"
                 >
@@ -186,11 +188,11 @@
 
           <label>
             Choose a teacher
+            <!--
+                 The selected teacher ID is saved in Vue data.
+                 @change then asks the backend for that teacher's lessons.
+            -->
             <select
-              <!--
-                   The selected teacher ID is saved in Vue data.
-                   @change then asks the backend for that teacher's lessons.
-              -->
               v-model="selectedTeacherId"
               @change="loadTeacherLessons"
             >
@@ -266,12 +268,12 @@
       <section v-else-if="showCart" class="cart-page">
         <h2>Shopping Cart</h2>
 
+        <!--
+             The cart stores one entry for each selected space.
+             index is also passed to removeFromCart() so the exact row can be removed.
+        -->
         <div
           class="cart-item"
-          <!--
-               The cart stores one entry for each selected space.
-               index is also passed to removeFromCart() so the exact row can be removed.
-          -->
           v-for="(item, index) in cart"
           :key="index"
         >
@@ -319,9 +321,9 @@
 
           <p><strong>Total:</strong> £{{ cartTotal }}</p>
 
+          <!-- Checkout is disabled until computed canCheckout is true and no request is running. -->
           <button
             @click="checkout"
-            <!-- Checkout is disabled until computed canCheckout is true and no request is running. -->
             :disabled="!canCheckout || submitting"
           >
             {{ submitting ? 'Submitting...' : 'Checkout' }}
