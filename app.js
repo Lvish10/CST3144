@@ -367,11 +367,15 @@ const app = Vue.createApp({
         const checkoutPhone = this.customerPhone;
 
         for (const lessonId of Object.keys(quantities)) {
-          const lesson = this.lessons.find(
-            item => item._id === lessonId
-          );
+          // The lesson can come from the main list OR a teacher card.
+          // This matters if the main list is currently filtered by search.
+          const lesson =
+            this.lessons.find(item => item._id === lessonId) ||
+            this.teacherLessons.find(item => item._id === lessonId);
 
-          if (!lesson) continue;
+          if (!lesson) {
+            throw new Error('Could not find lesson before saving space');
+          }
 
           const updateResponse = await fetch(
             `${API_BASE_URL}/lessons/${lessonId}`,
