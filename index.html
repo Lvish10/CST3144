@@ -5,46 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AfterClass</title>
 
-  <!-- Main stylesheet -->
   <link rel="stylesheet" href="style.css">
 
-  <!-- Vue 3 CDN - same simple approach used in the module -->
+  <!-- Vue 3 CDN - simple module approach -->
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 </head>
 
 <body>
-  <!--
-    SECTION 1 - VUE APPLICATION
-    Vue attaches to this element with app.mount('#app').
-  -->
   <div id="app" v-cloak>
 
-    <!-- SECTION 2 - HEADER / CART BUTTON -->
+    <!-- SECTION 1 - HEADER -->
     <header class="topbar">
       <div>
         <h1>AfterClass</h1>
         <p>After-school lessons & activities</p>
       </div>
 
-      <button
-        class="cart-button"
-        @click="toggleCart"
-        :disabled="cart.length === 0"
-      >
-        {{ showCart ? 'Back to Lessons' : `Cart (${cart.length})` }}
-      </button>
+      <div class="top-actions">
+        <button
+          class="secondary"
+          @click="toggleEnrolments"
+        >
+          {{ showEnrolments ? 'Back to Lessons' : `My Enrolments${myEnrolmentCount ? ' (' + myEnrolmentCount + ')' : ''}` }}
+        </button>
+
+        <button
+          class="cart-button"
+          @click="toggleCart"
+          :disabled="cart.length === 0"
+        >
+          {{ showCart ? 'Back to Lessons' : `Cart (${cart.length})` }}
+        </button>
+      </div>
     </header>
 
     <main class="container">
 
       <!-- ==================================================
-           SECTION 3 - LESSON PAGE
+           SECTION 2 - MAIN LESSON PAGE
            ================================================== -->
-      <section v-if="!showCart">
+      <section v-if="!showCart && !showEnrolments">
 
         <h2>Find a Lesson</h2>
 
-        <!-- SECTION 4 - SEARCH AND SORT -->
+        <!-- SECTION 3 - SEARCH AND SORT -->
         <div class="controls">
           <div class="search-group">
             <label>
@@ -92,8 +96,7 @@
         <p v-if="loading">Loading lessons...</p>
         <p class="error" v-if="errorMessage">{{ errorMessage }}</p>
 
-        <!-- SECTION 5 - LESSON LIST
-             v-for is required by the coursework. -->
+        <!-- SECTION 4 - REQUIRED LESSON LIST -->
         <div class="lesson-grid">
           <article
             class="lesson-card"
@@ -111,19 +114,36 @@
               <p><strong>Price:</strong> £{{ lesson.price }}</p>
               <p><strong>Spaces:</strong> {{ lesson.space }}</p>
 
-              <!-- Always visible, disabled only when space is 0. -->
-              <button
-                @click="addToCart(lesson)"
-                :disabled="lesson.space <= 0"
+              <p
+                class="enrolment-result"
+                v-if="enrolment[lesson._id] !== undefined"
               >
-                {{ lesson.space > 0 ? 'Add to Cart' : 'Sold Out' }}
-              </button>
+                <strong>Purchased spaces:</strong>
+                {{ enrolment[lesson._id] }}
+              </p>
+
+              <div class="card-actions">
+                <button
+                  @click="addToCart(lesson)"
+                  :disabled="lesson.space <= 0"
+                >
+                  {{ lesson.space > 0 ? 'Add to Cart' : 'Sold Out' }}
+                </button>
+
+                <button
+                  class="secondary"
+                  @click="loadEnrolment(lesson._id)"
+                >
+                  View Enrolment
+                </button>
+              </div>
             </div>
           </article>
         </div>
 
         <!-- ==================================================
-             SECTION 6 - TEACHER CHALLENGE
+             SECTION 5 - TEACHERS CHALLENGE
+             Teacher lessons use the same lesson actions.
              ================================================== -->
         <section class="teacher-section">
           <h2>Teachers</h2>
@@ -165,6 +185,30 @@
                 <p><strong>Location:</strong> {{ lesson.location }}</p>
                 <p><strong>Price:</strong> £{{ lesson.price }}</p>
                 <p><strong>Spaces:</strong> {{ lesson.space }}</p>
+
+                <p
+                  class="enrolment-result"
+                  v-if="enrolment[lesson._id] !== undefined"
+                >
+                  <strong>Purchased spaces:</strong>
+                  {{ enrolment[lesson._id] }}
+                </p>
+
+                <div class="card-actions">
+                  <button
+                    @click="addToCart(lesson)"
+                    :disabled="lesson.space <= 0"
+                  >
+                    {{ lesson.space > 0 ? 'Add to Cart' : 'Sold Out' }}
+                  </button>
+
+                  <button
+                    class="secondary"
+                    @click="loadEnrolment(lesson._id)"
+                  >
+                    View Enrolment
+                  </button>
+                </div>
               </div>
             </article>
           </div>
@@ -172,23 +216,29 @@
       </section>
 
       <!-- ==================================================
-           SECTION 7 - SHOPPING CART / CHECKOUT
+           SECTION 6 - SHOPPING CART / CHECKOUT
            ================================================== -->
-      <section v-else class="cart-page">
+      <section v-else-if="showCart" class="cart-page">
         <h2>Shopping Cart</h2>
 
-        <div class="cart-item" v-for="(item, index) in cart" :key="index">
+        <div
+          class="cart-item"
+          v-for="(item, index) in cart"
+          :key="index"
+        >
           <div>
             <strong>{{ item.topic }}</strong>
             <p>{{ item.location }} · £{{ item.price }}</p>
           </div>
 
-          <button class="danger" @click="removeFromCart(index)">
+          <button
+            class="danger"
+            @click="removeFromCart(index)"
+          >
             Remove
           </button>
         </div>
 
-        <!-- Checkout is correctly part of the cart page. -->
         <div class="checkout-box">
           <h3>Checkout</h3>
 
@@ -218,7 +268,6 @@
 
           <p><strong>Total:</strong> £{{ cartTotal }}</p>
 
-          <!-- Always visible, enabled only when validation is valid. -->
           <button
             @click="checkout"
             :disabled="!canCheckout || submitting"
@@ -235,10 +284,83 @@
           </p>
         </div>
       </section>
+
+      <!-- ==================================================
+           SECTION 7 - EXTRA: MY ENROLMENTS
+           Data is read from MongoDB Atlas using the checkout phone.
+           ================================================== -->
+      <section v-else class="enrolments-page">
+        <h2>My Enrolments</h2>
+
+        <p>
+          Enter the phone number used during checkout.
+        </p>
+
+        <div class="enrolment-lookup">
+          <label>
+            Phone
+            <input
+              v-model.trim="enrolmentLookupPhone"
+              @keyup.enter="loadMyEnrolments"
+              placeholder="Numbers only"
+            >
+          </label>
+
+          <button
+            @click="loadMyEnrolments"
+            :disabled="enrolmentLoading || !enrolmentLookupPhone"
+          >
+            {{ enrolmentLoading ? 'Loading...' : 'Load Enrolments' }}
+          </button>
+        </div>
+
+        <p class="success" v-if="enrolmentMessage">
+          {{ enrolmentMessage }}
+        </p>
+
+        <p class="error" v-if="errorMessage">
+          {{ errorMessage }}
+        </p>
+
+        <div
+          class="lesson-grid"
+          v-if="myEnrolments.length"
+        >
+          <article
+            class="lesson-card"
+            v-for="item in myEnrolments"
+            :key="`${item.orderId}-${item.lessonId}`"
+          >
+            <img
+              :src="imageUrl(item.image)"
+              :alt="item.topic"
+            >
+
+            <div class="lesson-body">
+              <h3>{{ item.topic }}</h3>
+              <p><strong>Location:</strong> {{ item.location }}</p>
+              <p><strong>Price:</strong> £{{ item.price }}</p>
+              <p><strong>Purchased:</strong> {{ item.quantity }}</p>
+              <p><strong>Available spaces:</strong> {{ item.availableSpace }}</p>
+
+              <button
+                class="danger"
+                @click="deEnrol(item)"
+                :disabled="deEnrolling"
+              >
+                De-enrol One Space
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <p v-else-if="!enrolmentLoading">
+          No enrolments loaded.
+        </p>
+      </section>
     </main>
   </div>
 
-  <!-- Vue application code -->
   <script src="app.js"></script>
 </body>
 </html>
