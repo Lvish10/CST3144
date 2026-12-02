@@ -9,10 +9,12 @@ Simple Vue 3 frontend for the CST3144 coursework.
 - Lessons API: https://m01016510-after-school.onrender.com/lessons
 
 ## Files
-- `index.html` - page structure and Vue directives
-- `app.js` - Vue 3 data, computed properties and methods
+- `index.html` - page structure, Vue directives, Vue 3 data, computed properties, methods and native fetch calls
 - `style.css` - simple styling
 - `.vscode/launch.json` - browser debugging
+- `.nojekyll` - keeps GitHub Pages simple/static
+
+The Vue application code is intentionally inside `index.html` so the project is easier to open, search, understand and explain during the coursework demonstration.
 
 ## Coursework features
 - 10 lessons with images
@@ -24,19 +26,21 @@ Simple Vue 3 frontend for the CST3144 coursework.
 - GET / POST / PUT using native fetch()
 - backend search challenge
 - teacher challenge
+- enrolment challenge
+- My Enrolments extra
+- de-enrol extra
 
 ## VS Code search
-The code contains numbered comments such as:
+Open `index.html`, press **Ctrl+F**, and search for:
 
-`SECTION 5 - SEARCH CHALLENGE`
-
-`SECTION 6 - CART`
-
-`SECTION 7 - TEACHERS CHALLENGE`
-
-`SECTION 8 - CHECKOUT`
-
-Use **Ctrl+F** in VS Code and search for `SECTION` or the feature name.
+- `SECTION`
+- `SEARCH CHALLENGE`
+- `CART`
+- `TEACHERS CHALLENGE`
+- `ENROLMENT CHALLENGE`
+- `CHECKOUT`
+- `MY ENROLMENTS`
+- `DE-ENROL`
 
 ## Local use
 Run the backend on port 3000, then open `index.html` with Live Server.
