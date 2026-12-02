@@ -1,0 +1,11 @@
+[Vue.js App] GitHub Repository:
+https://github.com/Lvish10/CST3144
+
+[Vue.js App] GitHub Pages:
+https://lvish10.github.io/CST3144/
+
+[Express.js App] GitHub Repository:
+https://github.com/Lvish10/CST3144-Backend
+
+[Express.js App] Render route returning all lessons:
+https://m01016510-after-school.onrender.com/lessons
