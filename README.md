@@ -10,7 +10,8 @@ This is the Vue 3 frontend for my CST3144 AfterClass coursework.
 
 ## Complete technical guide
 
-- [CST3144-AFTERCLASS-COMPLETE-GUIDE.md](guides/CST3144-AFTERCLASS-COMPLETE-GUIDE.md) - complete technical guide covering the frontend, backend, MongoDB, Render, Postman, local setup, demo flow and submission requirements.
+- [Markdown guide](guides/CST3144-AFTERCLASS-COMPLETE-GUIDE.md)
+- [PDF guide](guides/CST3144-AFTERCLASS-COMPLETE-GUIDE.pdf)
 
 ## Files
 - `index.html` - the page structure and all Vue 3 code
