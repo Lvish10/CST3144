@@ -292,6 +292,11 @@
       <section v-else class="enrolments-page">
         <h2>My Enrolments</h2>
 
+        <!-- Checkout confirmation remains visible after moving here. -->
+        <p class="success" v-if="confirmationMessage">
+          {{ confirmationMessage }}
+        </p>
+
         <p>
           Enter the phone number used during checkout.
         </p>
