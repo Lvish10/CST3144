@@ -1,6 +1,5 @@
 /* ==========================================================
    SECTION 1 - PAGE
-   Simple CSS kept separate from Vue/JavaScript.
    ========================================================== */
 :root {
   font-family: Arial, sans-serif;
@@ -69,6 +68,12 @@ button.danger {
   margin-top: 5px;
 }
 
+.top-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .cart-button {
   background: #f59e0b;
   color: #111827;
@@ -94,7 +99,8 @@ button.danger {
 }
 
 .search-group,
-.sort-group {
+.sort-group,
+.enrolment-lookup {
   display: flex;
   align-items: end;
   gap: 10px;
@@ -143,6 +149,18 @@ select {
   margin-top: 0;
 }
 
+.card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.enrolment-result {
+  padding: 8px;
+  background: #f8fafc;
+  border-radius: 7px;
+}
+
 /* SECTION 5 - TEACHERS */
 .teacher-section {
   margin-top: 36px;
@@ -157,7 +175,8 @@ select {
 
 /* SECTION 6 - CART / CHECKOUT */
 .cart-page,
-.checkout-box {
+.checkout-box,
+.enrolments-page {
   background: white;
   padding: 20px;
   border-radius: 12px;
@@ -184,6 +203,14 @@ select {
   background: #f8fafc;
 }
 
+/* SECTION 7 - EXTRA ENROLMENT PAGE */
+.enrolment-lookup {
+  margin: 18px 0;
+  padding: 16px;
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
 .error,
 .invalid {
   color: #b91c1c;
@@ -194,7 +221,7 @@ select {
   color: #047857;
 }
 
-/* SECTION 7 - MOBILE */
+/* SECTION 8 - MOBILE */
 @media (max-width: 650px) {
   .topbar {
     flex-direction: column;
@@ -203,7 +230,8 @@ select {
 
   .controls,
   .search-group,
-  .sort-group {
+  .sort-group,
+  .enrolment-lookup {
     flex-direction: column;
     align-items: stretch;
   }
