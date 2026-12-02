@@ -1,41 +1,46 @@
-# CST3144 Vue 3 Front End
+# CST3144 AfterClass - Vue 3 Frontend
 
-Vue 3 frontend for the AfterClass after-school lessons application.
+Simple Vue 3 frontend for the CST3144 coursework.
 
 ## Live links
 - Frontend: https://lvish10.github.io/CST3144/
-- Backend API: https://m01016510-after-school.onrender.com
-- Lessons API: https://m01016510-after-school.onrender.com/lessons
 - Frontend repository: https://github.com/Lvish10/CST3144
 - Backend repository: https://github.com/Lvish10/CST3144-Backend
+- Lessons API: https://m01016510-after-school.onrender.com/lessons
 
-## Required stack
-- Vue 3
-- Native `fetch()`
-- GitHub Pages
-- Node.js + Express backend on Render
-- MongoDB Atlas through the backend
+## Files
+- `index.html` - page structure and Vue directives
+- `app.js` - Vue 3 data, computed properties and methods
+- `style.css` - simple styling
+- `.vscode/launch.json` - browser debugging
 
-## Local development
-Run the backend locally on port 3000 and open `index.html` with VS Code Live Server.
+## Coursework features
+- 10 lessons with images
+- sorting by subject, location, price and spaces
+- ascending / descending sorting
+- Add to Cart
+- Shopping Cart
+- Checkout validation
+- GET / POST / PUT using native fetch()
+- backend search challenge
+- teacher challenge
+
+## VS Code search
+The code contains numbered comments such as:
+
+`SECTION 5 - SEARCH CHALLENGE`
+
+`SECTION 6 - CART`
+
+`SECTION 7 - TEACHERS CHALLENGE`
+
+`SECTION 8 - CHECKOUT`
+
+Use **Ctrl+F** in VS Code and search for `SECTION` or the feature name.
+
+## Local use
+Run the backend on port 3000, then open `index.html` with Live Server.
 
 The frontend automatically uses:
-- `http://localhost:3000` locally
-- `https://m01016510-after-school.onrender.com` on GitHub Pages
-
-## Documentation
-- [Complete HTML technical guide](docs/CST3144-AFTERCLASS-COMPLETE-GUIDE.html)
-- [Frontend guide](docs/FRONTEND-GUIDE.md)
-- [How it works](docs/HOW-IT-WORKS.md)
-- [Project structure](docs/PROJECT-STRUCTURE.md)
-- [Coursework compliance matrix](docs/COURSEWORK-COMPLIANCE-MATRIX.md)
-- [Code questions](docs/CODE-QUESTIONS.md)
-- [Commands cheatsheet](docs/COMMANDS-CHEATSHEET.md)
-- [Git workflow](docs/GIT-WORKFLOW.md)
-- [Setup on a new computer](docs/SETUP-NEW-COMPUTER.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [AI-use declaration draft](docs/AI-USE-DECLARATION-DRAFT.md)
-- [Submission text](docs/SUBMISSION-TEXT.txt)
-
-## Important
-The backend and frontend are separate Git repositories. Persistent application data is stored in MongoDB Atlas, not browser localStorage.
+- localhost backend when running locally
+- Render backend when hosted on GitHub Pages
