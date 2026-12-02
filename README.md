@@ -1,6 +1,6 @@
 # CST3144 AfterClass - Vue 3 Frontend
 
-Simple Vue 3 frontend for the CST3144 coursework.
+This is the Vue 3 frontend for my CST3144 AfterClass coursework.
 
 ## Live links
 - Frontend: https://lvish10.github.io/CST3144/
@@ -9,42 +9,43 @@ Simple Vue 3 frontend for the CST3144 coursework.
 - Lessons API: https://m01016510-after-school.onrender.com/lessons
 
 ## Files
-- `index.html` - page structure, Vue directives, Vue 3 data, computed properties, methods and native fetch calls
-- `style.css` - simple styling
+- `index.html` - the page structure and all Vue 3 code
+- `style.css` - styling
 - `.vscode/launch.json` - browser debugging
-- `.nojekyll` - keeps GitHub Pages simple/static
+- `.nojekyll` - keeps the GitHub Pages site simple/static
 
-The Vue application code is intentionally inside `index.html` so the project is easier to open, search, understand and explain during the coursework demonstration.
+I intentionally keep the Vue code inside `index.html`. For this coursework it makes it easier for me to follow the HTML, Vue directives and JavaScript in one place.
 
-## Coursework features
-- 10 lessons with images
+## Main features
+- lesson list from the backend
 - sorting by subject, location, price and spaces
-- ascending / descending sorting
-- Add to Cart
-- Shopping Cart
-- Checkout validation
-- GET / POST / PUT using native fetch()
-- backend search challenge
-- teacher challenge
-- enrolment challenge
-- My Enrolments extra
-- de-enrol extra
+- ascending / descending order
+- Add to Cart and remove from cart
+- checkout validation
+- GET / POST / PUT using native `fetch()`
+- backend search
+- teachers and teacher lessons
+- enrolment count
+- My Enrolments (extra)
+- de-enrol (extra)
 
-## VS Code search
-Open `index.html`, press **Ctrl+F**, and search for:
+## How I find code quickly in VS Code
+Open `index.html`, press **Ctrl+F**, then search for a feature name such as:
 
 - `SECTION`
-- `SEARCH CHALLENGE`
+- `SEARCH`
 - `CART`
-- `TEACHERS CHALLENGE`
-- `ENROLMENT CHALLENGE`
+- `TEACHERS`
+- `ENROLMENT`
 - `CHECKOUT`
 - `MY ENROLMENTS`
 - `DE-ENROL`
 
-## Local use
-Run the backend on port 3000, then open `index.html` with Live Server.
+The comments are mainly there to remind me what each section is responsible for and how it connects to the backend.
 
-The frontend automatically uses:
-- localhost backend when running locally
-- Render backend when hosted on GitHub Pages
+## Local use
+Start the backend locally first, then open `index.html` with Live Server.
+
+The page automatically uses:
+- `http://localhost:3000` when running locally
+- the Render backend when running on GitHub Pages
