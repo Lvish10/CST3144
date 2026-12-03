@@ -12,11 +12,6 @@
 </head>
 
 <body>
-  <!--
-       Vue mounts on #app.
-       v-cloak is removed after Vue is ready, which stops {{ }} template text
-       from briefly appearing before Vue has loaded.
-  -->
   <div id="app" v-cloak>
 
     <!-- SECTION 1 - HEADER
@@ -27,10 +22,6 @@
         <p>After-school lessons & activities</p>
       </div>
 
-      <!--
-           @click is Vue's short form of v-on:click.
-           The button text inside {{ }} also changes automatically from Vue data.
-      -->
       <div class="top-actions">
         <button
           class="secondary"
@@ -39,10 +30,6 @@
           {{ showEnrolments ? 'Back to Lessons' : `My Enrolments${myEnrolmentCount ? ' (' + myEnrolmentCount + ')' : ''}` }}
         </button>
 
-        <!--
-             :disabled binds the real HTML disabled property to a Vue expression.
-             Here the Cart button cannot be used until at least one lesson is selected.
-        -->
         <button
           class="cart-button"
           @click="toggleCart"
@@ -59,10 +46,6 @@
            SECTION 2 - MAIN LESSON PAGE
            This is the default view where the lesson cards are shown.
            ================================================== -->
-      <!--
-           v-if creates this section only when both other views are closed.
-           Vue therefore shows one main view at a time instead of manually hiding elements.
-      -->
       <section v-if="!showCart && !showEnrolments">
 
         <h2>Find a Lesson</h2>
@@ -73,12 +56,6 @@
           <div class="search-group">
             <label>
               Search
-              <!--
-                   v-model.trim keeps the input and searchText in sync and removes
-                   spaces from the start/end.
-                   @input starts the debounced search while typing.
-                   @keyup.enter performs the search immediately when Enter is pressed.
-              -->
               <input
                 v-model.trim="searchText"
                 @input="queueSearch"
@@ -101,7 +78,6 @@
           <div class="sort-group">
             <label>
               Sort by
-              <!-- Changing this select updates sortBy. sortedLessons then recalculates automatically. -->
               <select v-model="sortBy">
                 <option value="topic">Subject</option>
                 <option value="location">Location</option>
@@ -112,7 +88,6 @@
 
             <label>
               Order
-              <!-- sortOrder controls whether the computed sort is ascending or descending. -->
               <select v-model="sortOrder">
                 <option value="asc">Ascending</option>
                 <option value="desc">Descending</option>
@@ -127,16 +102,11 @@
         <!-- SECTION 4 - LESSON LIST
              v-for repeats this card once for every lesson returned by the backend. -->
         <div class="lesson-grid">
-          <!--
-               v-for repeats this card for each lesson.
-               :key gives Vue a stable identity for each repeated lesson.
-          -->
           <article
             class="lesson-card"
             v-for="lesson in sortedLessons"
             :key="lesson._id"
           >
-            <!-- :src is a dynamic attribute. imageUrl() builds the backend image URL. -->
             <img
               :src="imageUrl(lesson.image)"
               :alt="lesson.topic"
@@ -157,10 +127,6 @@
               </p>
 
               <div class="card-actions">
-                <!--
-                     Clicking passes this lesson object to addToCart().
-                     The button stays visible but becomes disabled when no space remains.
-                -->
                 <button
                   @click="addToCart(lesson)"
                   :disabled="lesson.space <= 0"
@@ -188,10 +154,6 @@
 
           <label>
             Choose a teacher
-            <!--
-                 The selected teacher ID is saved in Vue data.
-                 @change then asks the backend for that teacher's lessons.
-            -->
             <select
               v-model="selectedTeacherId"
               @change="loadTeacherLessons"
@@ -261,17 +223,9 @@
            SECTION 6 - SHOPPING CART / CHECKOUT
            The cart is a separate view. Checkout only becomes usable after valid details.
            ================================================== -->
-      <!--
-           v-else-if means this cart section is used only when the lesson page is not
-           being shown and showCart is true.
-      -->
       <section v-else-if="showCart" class="cart-page">
         <h2>Shopping Cart</h2>
 
-        <!--
-             The cart stores one entry for each selected space.
-             index is also passed to removeFromCart() so the exact row can be removed.
-        -->
         <div
           class="cart-item"
           v-for="(item, index) in cart"
@@ -295,7 +249,6 @@
 
           <label>
             Name
-            <!-- v-model keeps customerName updated while the computed validName checks it. -->
             <input
               v-model.trim="customerName"
               placeholder="Letters only"
@@ -308,7 +261,6 @@
 
           <label>
             Phone
-            <!-- Phone is kept as a string so Vue can validate digits and preserve the typed value. -->
             <input
               v-model.trim="customerPhone"
               placeholder="Numbers only"
@@ -321,7 +273,6 @@
 
           <p><strong>Total:</strong> £{{ cartTotal }}</p>
 
-          <!-- Checkout is disabled until computed canCheckout is true and no request is running. -->
           <button
             @click="checkout"
             :disabled="!canCheckout || submitting"
@@ -343,10 +294,6 @@
            SECTION 7 - MY ENROLMENTS
            This is an extra feature. It reads saved orders from Atlas using the checkout phone.
            ================================================== -->
-      <!--
-           This final v-else is the My Enrolments view.
-           It appears when showEnrolments is true and the two earlier branches are not active.
-      -->
       <section v-else class="enrolments-page">
         <h2>My Enrolments</h2>
 
@@ -362,7 +309,6 @@
         <div class="enrolment-lookup">
           <label>
             Phone
-            <!-- Entering the checkout phone lets the backend find saved Atlas orders for that phone. -->
             <input
               v-model.trim="enrolmentLookupPhone"
               @keyup.enter="loadMyEnrolments"
@@ -441,25 +387,16 @@ const API_BASE_URL =
     ? 'http://localhost:3000'
     : 'https://m01016510-after-school.onrender.com';
 
-// Vue.createApp() creates the reactive application.
-// Everything inside data/computed/methods belongs to this Vue app.
 const app = Vue.createApp({
   // ==========================================================
   // SECTION 2 - VUE DATA
   // These are the values Vue watches and updates on the page.
   // Things like the cart and loading flags are temporary; saved lessons/orders live in Atlas.
   // ==========================================================
-  // data() returns the reactive state for this page.
-  // When one of these values changes, Vue updates any HTML that depends on it.
   data() {
     return {
-      // Main lesson/search results returned by the backend.
       lessons: [],
-
-      // Temporary selections. One array entry represents one selected space.
       cart: [],
-
-      // Teacher documents and the lessons linked to the currently selected teacher.
       teachers: [],
       teacherLessons: [],
 
@@ -470,34 +407,28 @@ const app = Vue.createApp({
       myEnrolments: [],
       enrolmentLookupPhone: '',
 
-      // Search/sort controls. v-model keeps the HTML fields connected to these values.
       searchText: '',
       sortBy: 'topic',
       sortOrder: 'asc',
       selectedTeacherId: '',
 
-      // Checkout fields. The computed validation below checks these values.
       customerName: '',
       customerPhone: '',
 
-      // View flags. Vue's v-if / v-else-if / v-else decide which page section is visible.
       showCart: false,
       showEnrolments: false,
 
-      // Loading flags prevent duplicate actions and let the page show progress messages.
       loading: false,
       teacherLoading: false,
       submitting: false,
       enrolmentLoading: false,
       deEnrolling: false,
 
-      // User-facing messages shown by v-if blocks in the HTML.
       errorMessage: '',
       teacherError: '',
       confirmationMessage: '',
       enrolmentMessage: '',
 
-      // Stores the setTimeout ID used for the 350 ms search debounce.
       searchTimer: null
     };
   },
@@ -507,14 +438,11 @@ const app = Vue.createApp({
   // I use computed values when something can be worked out from existing Vue data.
   // ==========================================================
   computed: {
-    // A computed property is recalculated automatically when its dependencies change.
-    // I copy lessons with [...] first so sort() does not directly reorder the original array.
     sortedLessons() {
       return [...this.lessons].sort((a, b) => {
         let first = a[this.sortBy];
         let second = b[this.sortBy];
 
-        // Text is compared in lowercase so capital letters do not affect alphabetical sorting.
         if (typeof first === 'string') {
           first = first.toLowerCase();
           second = second.toLowerCase();
@@ -527,26 +455,22 @@ const app = Vue.createApp({
       });
     },
 
-    // JavaScript regex: ^ and $ mean the whole value must contain only letters/spaces.
     validName() {
       return /^[A-Za-z ]+$/.test(this.customerName) &&
         this.customerName.length > 0;
     },
 
-    // \d means a digit. The + means one or more digits.
     validPhone() {
       return /^\d+$/.test(this.customerPhone) &&
         this.customerPhone.length > 0;
     },
 
-    // This combines the separate validation rules into one value for :disabled on Checkout.
     canCheckout() {
       return this.cart.length > 0 &&
         this.validName &&
         this.validPhone;
     },
 
-    // reduce() walks through the cart and keeps a running total of the prices.
     cartTotal() {
       return this.cart.reduce(
         (total, item) => total + Number(item.price),
@@ -554,7 +478,6 @@ const app = Vue.createApp({
       );
     },
 
-    // Adds the quantities returned from Atlas so the header can show the current total.
     myEnrolmentCount() {
       return this.myEnrolments.reduce(
         (total, item) => total + Number(item.quantity || 0),
@@ -569,27 +492,21 @@ const app = Vue.createApp({
     // loadLessons() gets the current lesson list from my Express backend.
     // Flow: Vue -> GET /lessons -> Express -> MongoDB lesson collection.
     // ========================================================
-    // Builds the URL handled by Express static middleware, e.g. /images/math.svg.
     imageUrl(filename) {
       return `${API_BASE_URL}/images/${filename}`;
     },
 
-    // async lets this method use await with fetch().
-    // It GETs the current lesson documents and replaces this.lessons with the JSON response.
     async loadLessons() {
       this.loading = true;
       this.errorMessage = '';
 
       try {
-        // fetch() returns a Promise. await pauses this method until the HTTP response arrives.
         const response = await fetch(`${API_BASE_URL}/lessons`);
 
-        // response.ok is true for successful 2xx HTTP responses.
         if (!response.ok) {
           throw new Error('Could not load lessons');
         }
 
-        // response.json() converts the JSON body into normal JavaScript objects/arrays.
         this.lessons = await response.json();
       } catch (error) {
         this.errorMessage = error.message;
@@ -604,7 +521,6 @@ const app = Vue.createApp({
     // The backend checks topic, location, price and spaces in MongoDB.
     // ========================================================
     queueSearch() {
-      // Cancel the previous timer. This is the debounce: only the newest typing pause should search.
       clearTimeout(this.searchTimer);
 
       this.searchTimer = setTimeout(() => {
@@ -615,7 +531,6 @@ const app = Vue.createApp({
     async searchLessons() {
       clearTimeout(this.searchTimer);
 
-      // An empty search means "show everything", so reuse loadLessons().
       if (!this.searchText.trim()) {
         return this.loadLessons();
       }
@@ -625,7 +540,6 @@ const app = Vue.createApp({
 
       try {
         const response = await fetch(
-          // encodeURIComponent makes the user text safe to place inside a URL query string.
           `${API_BASE_URL}/search?q=${encodeURIComponent(this.searchText)}`
         );
 
@@ -641,7 +555,6 @@ const app = Vue.createApp({
       }
     },
 
-    // Reset the search field/timer and restore the complete lesson list.
     clearSearch() {
       this.searchText = '';
       clearTimeout(this.searchTimer);
@@ -653,18 +566,15 @@ const app = Vue.createApp({
     // The cart is only kept in Vue while the user is choosing lessons.
     // Nothing is saved to Atlas until checkout is submitted.
     // ========================================================
-    // Adds one selected space to the temporary cart. The database is not changed yet.
     addToCart(lesson) {
       if (lesson.space <= 0) return;
 
-      // {...lesson} makes a copy for the cart instead of storing the same object reference.
       this.cart.push({ ...lesson });
 
       // The same lesson may be visible in the main list and teacher list, so keep both in sync.
       this.changeDisplayedSpace(lesson._id, -1);
     },
 
-    // Removes exactly one selected space and puts that temporary space back on screen.
     removeFromCart(index) {
       const removed = this.cart[index];
 
@@ -676,7 +586,6 @@ const app = Vue.createApp({
       }
     },
 
-    // Helper used by add/remove so the main cards and teacher cards show the same temporary space.
     changeDisplayedSpace(lessonId, amount) {
       const lists = [
         this.lessons,
@@ -689,7 +598,6 @@ const app = Vue.createApp({
         );
 
         if (lesson) {
-          // Math.max(0, ...) prevents the displayed availability from going below zero.
           lesson.space = Math.max(
             0,
             Number(lesson.space) + amount
@@ -698,7 +606,6 @@ const app = Vue.createApp({
       }
     },
 
-    // Switches between the cart and lesson page. An empty cart cannot be opened.
     toggleCart() {
       if (this.cart.length === 0) return;
 
@@ -712,7 +619,6 @@ const app = Vue.createApp({
     // SECTION 7 - TEACHERS
     // Teachers come from Atlas. After a teacher is selected, I ask the backend for that teacher's lessons.
     // ========================================================
-    // GET /teachers returns teacher documents used to build the select options.
     async loadTeachers() {
       this.teacherError = '';
 
@@ -731,7 +637,6 @@ const app = Vue.createApp({
       }
     },
 
-    // GET /teachers/:id/lessons is called after the user chooses one teacher.
     async loadTeacherLessons() {
       this.teacherLessons = [];
       this.teacherError = '';
@@ -762,7 +667,6 @@ const app = Vue.createApp({
     // This calls GET /enrolment/:lessonid to show how many spaces were already bought.
     // The route is the actual challenge; showing the result on the page just makes it easier to demonstrate.
     // ========================================================
-    // Challenge route: ask the backend how many spaces have already been purchased for this lesson.
     async loadEnrolment(lessonId) {
       this.errorMessage = '';
 
@@ -789,9 +693,6 @@ const app = Vue.createApp({
     // 1) POST /orders saves the order.
     // 2) PUT /lessons/:id saves the new space value for each lesson bought.
     // ========================================================
-    // Checkout changes persistent data:
-    // 1) save the order with POST /orders
-    // 2) save each lesson's final available space with PUT /lessons/:id
     async checkout() {
       if (!this.canCheckout || this.submitting) return;
 
@@ -800,11 +701,9 @@ const app = Vue.createApp({
       this.confirmationMessage = '';
 
       try {
-        // Convert repeated cart entries into lessonId -> quantity counts for the saved order.
-      const quantities = {};
+        const quantities = {};
 
-        // forEach() visits each selected cart entry and increments that lesson's quantity.
-      this.cart.forEach(item => {
+        this.cart.forEach(item => {
           quantities[item._id] =
             (quantities[item._id] || 0) + 1;
         });
@@ -829,8 +728,7 @@ const app = Vue.createApp({
             headers: {
               'Content-Type': 'application/json'
             },
-            // HTTP bodies are text, so convert the JavaScript object to JSON text.
-          body: JSON.stringify(order)
+            body: JSON.stringify(order)
           }
         );
 
@@ -844,8 +742,6 @@ const app = Vue.createApp({
         for (const lessonId of Object.keys(quantities)) {
           // A lesson can be added from the normal list or from a teacher card,
           // so I check both places before saving its final space value.
-          // A lesson may have been added from either the main list or teacher list.
-          // Check both arrays so checkout can still find its current displayed space.
           const lesson =
             this.lessons.find(item => item._id === lessonId) ||
             this.teacherLessons.find(item => item._id === lessonId);
@@ -854,7 +750,6 @@ const app = Vue.createApp({
             throw new Error('Could not find lesson before saving space');
           }
 
-          // PUT sets the final space value for this existing lesson document.
           const updateResponse = await fetch(
             `${API_BASE_URL}/lessons/${lessonId}`,
             {
@@ -905,7 +800,6 @@ const app = Vue.createApp({
     // SECTION 10 - MY ENROLMENTS (EXTRA)
     // This is an extra feature. It reads orders from Atlas; localStorage is not used as the database.
     // ========================================================
-    // Opens/closes the extra My Enrolments view and keeps it separate from the cart view.
     toggleEnrolments() {
       this.showEnrolments = !this.showEnrolments;
       this.showCart = false;
@@ -913,7 +807,6 @@ const app = Vue.createApp({
       this.enrolmentMessage = '';
     },
 
-    // Extra feature: find saved orders using the phone entered at checkout.
     async loadMyEnrolments() {
       this.errorMessage = '';
       this.enrolmentMessage = '';
@@ -955,7 +848,6 @@ const app = Vue.createApp({
     // SECTION 11 - DE-ENROL (EXTRA)
     // Removing one enrolment updates the saved order and gives one space back to the lesson in Atlas.
     // ========================================================
-    // Extra feature: remove one purchased space from the saved order and restore lesson availability.
     async deEnrol(item) {
       if (this.deEnrolling) return;
 
@@ -999,15 +891,12 @@ const app = Vue.createApp({
   // SECTION 12 - STARTUP
   // mounted() runs after Vue is attached to the page, so I load the first lesson and teacher data here.
   // ==========================================================
-  // mounted() is a Vue lifecycle hook. It runs once after Vue has attached to #app.
-  // I use it to fetch the initial lesson and teacher data automatically.
   mounted() {
     this.loadLessons();
     this.loadTeachers();
   }
 });
 
-// Finally attach the Vue application to <div id="app"> in the HTML.
 app.mount('#app');
 
   </script>
